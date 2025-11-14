@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sopa de Letras - Sistemas Telemáticos</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 100%;
+            padding: 10px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: white;
+            margin: 15px 0 5px 0;
+            font-size: 1.8em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: rgba(255,255,255,0.95);
+            margin-bottom: 15px;
+            font-size: 0.9em;
+            padding: 0 10px;
+        }
+
+        .tabs {
+            display: flex;
+            background: white;
+            border-radius: 15px 15px 0 0;
+            overflow: hidden;
+            margin: 0 5px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            background: #f0f0f0;
+            border: none;
+            font-size: 1em;
+            font-weight: bold;
+            color: #666;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            background: white;
+            color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+            background: white;
+            border-radius: 0 0 15px 15px;
+            margin: 0 5px 10px 5px;
+            padding: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .words-section {
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+
+        .word-item {
+            padding: 12px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .word-item.found {
+            background: #e8f5e9;
+            border-left-color: #4CAF50;
+            opacity: 0.7;
+        }
+
+        .word-item strong {
+            color: #667eea;
+            font-size: 1.1em;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .word-item.found strong {
+            color: #4CAF50;
+            text-decoration: line-through;
+        }
+
+        .word-item small {
+            color: #666;
+            line-height: 1.4;
+            font-size: 0.9em;
+        }
+        
+        .grid-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 0;
+        }
+        
+        .grid-wrapper {
+            overflow-x: auto;
+            overflow-y: auto;
+            max-width: 100%;
+            max-height: 60vh;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .grid {
+            display: inline-grid;
+            gap: 1px;
+            background: #e0e0e0;
+            padding: 5px;
+            border-radius: 8px;
+            touch-action: none;
+        }
+        
+        .cell {
+            width: 28px;
+            height: 28px;
+            border: 1px solid #ccc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 13px;
+            background: white;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.1s;
+        }
+        
+        .cell.selected {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+            transform: scale(1.1);
+        }
+        
+        .cell.found {
+            background: #4CAF50;
+            color: white;
+            border-color: #4CAF50;
+        }
+        
+        .stats {
+            text-align: center;
+            margin: 15px 0;
+            padding: 12px;
+            background: #e3f2fd;
+            border-radius: 10px;
+        }
+        
+        .stats h3 {
+            color: #667eea;
+            font-size: 1.1em;
+            margin: 0;
+        }
+        
+        .btn-reset {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+        
+        .btn-reset:active {
+            background: #764ba2;
+            transform: scale(0.98);
+        }
+
+        .instructions {
+            background: #fff3cd;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 0.9em;
+            border-left: 4px solid #ffc107;
+        }
+
+        .instructions strong {
+            display: block;
+            margin-bottom: 5px;
+            color: #856404;
+        }
+
+        @media (min-width: 768px) {
+            .container {
+                max-width: 800px;
+                margin: 0 auto;
+            }
+
+            h1 {
+                font-size: 2.5em;
+            }
+
+            .cell {
+                width: 32px;
+                height: 32px;
+                font-size: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header-section">
+            <h1>🔍 Sopa de Letras</h1>
+            <p class="subtitle">Sistemas Telemáticos - 87 Palabras Técnicas</p>
+            <div class="student-name-container" id="student-name-container">
+                <input type="text" id="student-name-input" placeholder="Escribe tu nombre aquí" maxlength="50">
+                <button class="btn-save-name" onclick="saveName()">💾 Guardar Nombre</button>
+            </div>
+            <div class="student-display" id="student-display" style="display: none;">
+                <p>👤 Estudiante: <strong id="display-name"></strong></p>
+                <button class="btn-change-name" onclick="changeName()">✏️ Cambiar</button>
+            </div>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('words')">📋 Palabras</button>
+            <button class="tab" onclick="switchTab('game')">🎮 Jugar</button>
+        </div>
+
+        <div id="words-tab" class="tab-content active">
+            <div class="stats">
+                <h3>Palabras encontradas: <span id="found-count">0</span> / 87</h3>
+            </div>
+            <div class="words-section" id="words-list"></div>
+        </div>
+
+        <div id="game-tab" class="tab-content">
+            <div class="instructions">
+                <strong>📱 Cómo jugar:</strong>
+                Toca y arrastra sobre las letras para seleccionar una palabra. Las palabras pueden estar en horizontal, vertical o diagonal.
+            </div>
+            
+            <div class="stats">
+                <h3>Encontradas: <span id="found-count-2">0</span> / 87</h3>
+            </div>
+            
+            <div class="grid-container">
+                <div class="grid-wrapper">
+                    <div class="grid" id="grid"></div>
+                </div>
+            </div>
+            
+            <button class="btn-reset" onclick="resetGame()">🔄 Nueva Sopa de Letras</button>
+        </div>
+    </div>
+
+    <script>
+        const words = [
+            {word: "COMPUTADORA", def: "Dispositivo electrónico que procesa información"},
+            {word: "HARDWARE", def: "Componentes físicos del computador"},
+            {word: "SOFTWARE", def: "Programas e instrucciones que controlan el hardware"},
+            {word: "RED", def: "Conjunto de equipos conectados para compartir información"},
+            {word: "INTERNET", def: "Red mundial que conecta millones de computadoras"},
+            {word: "INTRANET", def: "Red privada de una organización"},
+            {word: "EXTRANET", def: "Red privada con acceso externo limitado"},
+            {word: "SERVIDOR", def: "Equipo que ofrece servicios o recursos a otros"},
+            {word: "CLIENTE", def: "Dispositivo que solicita servicios a un servidor"},
+            {word: "ROUTER", def: "Dispositivo que dirige datos entre redes diferentes"},
+            {word: "SWITCH", def: "Equipo que conecta varios dispositivos dentro de una red local"},
+            {word: "MODEM", def: "Convierte señales digitales y analógicas para la comunicación"},
+            {word: "CABLE", def: "Medio físico para transmitir señales y datos"},
+            {word: "FIBRA", def: "Cable que transmite datos usando pulsos de luz"},
+            {word: "WIFI", def: "Tecnología inalámbrica para conectar dispositivos"},
+            {word: "IP", def: "Dirección numérica que identifica un equipo en la red"},
+            {word: "DIRECCION", def: "Identificador que permite localizar un dispositivo"},
+            {word: "MASCARA", def: "Define qué parte de una IP pertenece a la red"},
+            {word: "PROTOCOLO", def: "Conjunto de reglas que permiten la comunicación entre equipos"},
+            {word: "TCP", def: "Protocolo confiable para transmisión de datos"},
+            {word: "UDP", def: "Protocolo rápido sin verificación de errores"},
+            {word: "DNS", def: "Convierte nombres de dominio en direcciones IP"},
+            {word: "HTTP", def: "Protocolo para acceder a páginas web"},
+            {word: "HTTPS", def: "Versión segura de HTTP con cifrado"},
+            {word: "FTP", def: "Protocolo para transferir archivos entre computadoras"},
+            {word: "SSH", def: "Protocolo seguro para controlar sistemas remotos"},
+            {word: "SMTP", def: "Protocolo usado para enviar correos electrónicos"},
+            {word: "POP", def: "Protocolo usado para recibir correos electrónicos"},
+            {word: "CORREO", def: "Servicio de comunicación electrónica por Internet"},
+            {word: "DOMINIO", def: "Nombre que identifica un sitio o servidor en la red"},
+            {word: "PUERTO", def: "Punto lógico donde viajan los datos de una aplicación"},
+            {word: "FIREWALL", def: "Sistema que protege la red controlando el tráfico"},
+            {word: "SEGURIDAD", def: "Medidas que protegen sistemas y datos"},
+            {word: "ENCRIPTACION", def: "Proceso de codificar datos para mantenerlos seguros"},
+            {word: "DATOS", def: "Información sin procesar"},
+            {word: "INFORMACION", def: "Datos organizados con un significado"},
+            {word: "SISTEMA", def: "Conjunto de elementos que trabajan juntos"},
+            {word: "OPERATIVO", def: "Relacionado con el sistema que administra el hardware"},
+            {word: "WINDOWS", def: "Sistema operativo de Microsoft"},
+            {word: "LINUX", def: "Sistema operativo libre y de código abierto"},
+            {word: "UBUNTU", def: "Distribución de Linux muy usada en educación"},
+            {word: "TERMINAL", def: "Interfaz de texto para ejecutar comandos"},
+            {word: "CONSOLA", def: "Herramienta para controlar un sistema mediante texto"},
+            {word: "USUARIO", def: "Persona que utiliza un sistema o servicio"},
+            {word: "CONTRASENA", def: "Clave secreta para acceder a un sistema"},
+            {word: "ARCHIVO", def: "Conjunto de datos almacenados con un nombre"},
+            {word: "CARPETA", def: "Lugar donde se guardan y organizan archivos"},
+            {word: "PROGRAMA", def: "Conjunto de instrucciones que realiza tareas"},
+            {word: "APLICACION", def: "Programa diseñado para una función específica"},
+            {word: "LAN", def: "Red que conecta equipos en un área pequeña"},
+            {word: "VPN", def: "Red privada que viaja a través de Internet"},
+            {word: "VLAN", def: "Red virtual creada dentro de una red física"},
+            {word: "NUBE", def: "Servicios y datos almacenados en Internet"},
+            {word: "VIRTUALIZACION", def: "Creación de sistemas virtuales dentro de un equipo"},
+            {word: "SERVICIO", def: "Función que un sistema ofrece a otros usuarios"},
+            {word: "PROCESO", def: "Programa en ejecución dentro de un sistema operativo"},
+            {word: "BITS", def: "Unidad mínima de información digital"},
+            {word: "BYTES", def: "Conjunto de 8 bits; representa un carácter"},
+            {word: "MEMORIA", def: "Almacena temporalmente datos o programas"},
+            {word: "ALMACENAMIENTO", def: "Guarda datos de forma permanente"},
+            {word: "PROCESADOR", def: "Chip que ejecuta instrucciones y cálculos"},
+            {word: "ENERGIA", def: "Fuente necesaria para que funcione un sistema"},
+            {word: "ELECTRONICA", def: "Ciencia que estudia los circuitos eléctricos"},
+            {word: "TELEFONIA", def: "Tecnología para transmitir voz y datos"},
+            {word: "TELEINFORMATICA", def: "Integración de la informática con las telecomunicaciones"},
+            {word: "ENLACE", def: "Conexión entre dos puntos de una red"},
+            {word: "ANCHO", def: "Capacidad de transmisión de datos en una red"},
+            {word: "BANDA", def: "Rango de frecuencias usado para transmitir datos"},
+            {word: "LATENCIA", def: "Tiempo de retardo en la transmisión de datos"},
+            {word: "TOPOLOGIA", def: "Forma en que están conectados los dispositivos en una red"},
+            {word: "GATEWAY", def: "Dispositivo que conecta redes diferentes"},
+            {word: "PROXY", def: "Servidor intermediario entre cliente y servidor"},
+            {word: "KERNEL", def: "Núcleo del sistema operativo"},
+            {word: "BASH", def: "Intérprete de comandos en sistemas Unix/Linux"},
+            {word: "SCRIPT", def: "Archivo con instrucciones ejecutables"},
+            {word: "BACKUP", def: "Copia de seguridad de datos"},
+            {word: "RESTORE", def: "Restaurar datos desde una copia de seguridad"},
+            {word: "TOKEN", def: "Código de autenticación temporal"},
+            {word: "SESSION", def: "Período de actividad de un usuario en un sistema"},
+            {word: "CACHE", def: "Memoria temporal para acceso rápido a datos"},
+            {word: "BUFFER", def: "Área temporal de almacenamiento de datos"},
+            {word: "PAQUETE", def: "Unidad de datos transmitida por una red"},
+            {word: "TRAMA", def: "Unidad de datos en la capa de enlace"},
+            {word: "BROADCAST", def: "Transmisión de datos a todos los dispositivos"}
+        ];
+
+        const gridSize = 25;
+        let grid = [];
+        let selectedCells = [];
+        let foundWords = new Set();
+        let isSelecting = false;
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            if (tab === 'words') {
+                document.querySelector('.tab:first-child').classList.add('active');
+                document.getElementById('words-tab').classList.add('active');
+            } else {
+                document.querySelector('.tab:last-child').classList.add('active');
+                document.getElementById('game-tab').classList.add('active');
+            }
+        }
+
+        function createGrid() {
+            grid = Array(gridSize).fill().map(() => Array(gridSize).fill(''));
+            
+            words.forEach(({word}) => {
+                let placed = false;
+                let attempts = 0;
+                while (!placed && attempts < 100) {
+                    const direction = Math.floor(Math.random() * 3);
+                    const row = Math.floor(Math.random() * gridSize);
+                    const col = Math.floor(Math.random() * gridSize);
+                    
+                    if (canPlaceWord(word, row, col, direction)) {
+                        placeWord(word, row, col, direction);
+                        placed = true;
+                    }
+                    attempts++;
+                }
+            });
+            
+            for (let i = 0; i < gridSize; i++) {
+                for (let j = 0; j < gridSize; j++) {
+                    if (grid[i][j] === '') {
+                        grid[i][j] = String.fromCharCode(65 + Math.floor(Math.random() * 26));
+                    }
+                }
+            }
+        }
+
+        function canPlaceWord(word, row, col, direction) {
+            const len = word.length;
+            if (direction === 0 && col + len > gridSize) return false;
+            if (direction === 1 && row + len > gridSize) return false;
+            if (direction === 2 && (row + len > gridSize || col + len > gridSize)) return false;
+            
+            for (let i = 0; i < len; i++) {
+                const r = direction === 1 || direction === 2 ? row + i : row;
+                const c = direction === 0 || direction === 2 ? col + i : col;
+                if (r >= gridSize || c >= gridSize) return false;
+                if (grid[r] === undefined || grid[r][c] === undefined) return false;
+                if (grid[r][c] !== '' && grid[r][c] !== word[i]) return false;
+            }
+            return true;
+        }
+
+        function placeWord(word, row, col, direction) {
+            for (let i = 0; i < word.length; i++) {
+                const r = direction === 1 || direction === 2 ? row + i : row;
+                const c = direction === 0 || direction === 2 ? col + i : col;
+                grid[r][c] = word[i];
+            }
+        }
+
+        function renderGrid() {
+            const gridEl = document.getElementById('grid');
+            gridEl.style.gridTemplateColumns = `repeat(${gridSize}, 28px)`;
+            gridEl.innerHTML = '';
+            
+            for (let i = 0; i < gridSize; i++) {
+                for (let j = 0; j < gridSize; j++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.textContent = grid[i][j];
+                    cell.dataset.row = i;
+                    cell.dataset.col = j;
+                    
+                    // Eventos táctiles para móviles
+                    cell.addEventListener('touchstart', handleTouchStart, {passive: false});
+                    cell.addEventListener('touchmove', handleTouchMove, {passive: false});
+                    cell.addEventListener('touchend', handleTouchEnd, {passive: false});
+                    
+                    // Eventos de mouse para desktop
+                    cell.addEventListener('mousedown', startSelection);
+                    cell.addEventListener('mouseenter', continueSelection);
+                    cell.addEventListener('mouseup', endSelection);
+                    
+                    gridEl.appendChild(cell);
+                }
+            }
+        }
+
+        function handleTouchStart(e) {
+            e.preventDefault();
+            isSelecting = true;
+            selectedCells = [e.target];
+            e.target.classList.add('selected');
+        }
+
+        function handleTouchMove(e) {
+            e.preventDefault();
+            if (!isSelecting) return;
+            
+            const touch = e.touches[0];
+            const element = document.elementFromPoint(touch.clientX, touch.clientY);
+            
+            if (element && element.classList.contains('cell') && !selectedCells.includes(element)) {
+                selectedCells.push(element);
+                element.classList.add('selected');
+            }
+        }
+
+        function handleTouchEnd(e) {
+            e.preventDefault();
+            isSelecting = false;
+            checkWord();
+            selectedCells.forEach(cell => cell.classList.remove('selected'));
+            selectedCells = [];
+        }
+
+        function renderWordsList() {
+            const listEl = document.getElementById('words-list');
+            listEl.innerHTML = '';
+            
+            words.forEach(({word, def}) => {
+                const item = document.createElement('div');
+                item.className = 'word-item';
+                if (foundWords.has(word)) item.classList.add('found');
+                item.innerHTML = `<strong>${word}</strong><small>${def}</small>`;
+                listEl.appendChild(item);
+            });
+        }
+
+        function startSelection(e) {
+            isSelecting = true;
+            selectedCells = [e.target];
+            e.target.classList.add('selected');
+        }
+
+        function continueSelection(e) {
+            if (!isSelecting) return;
+            if (!selectedCells.includes(e.target)) {
+                selectedCells.push(e.target);
+                e.target.classList.add('selected');
+            }
+        }
+
+        function endSelection() {
+            isSelecting = false;
+            checkWord();
+            selectedCells.forEach(cell => cell.classList.remove('selected'));
+            selectedCells = [];
+        }
+
+        function checkWord() {
+            const selected = selectedCells.map(c => c.textContent).join('');
+            const reversed = selected.split('').reverse().join('');
+            
+            words.forEach(({word}) => {
+                if ((selected === word || reversed === word) && !foundWords.has(word)) {
+                    foundWords.add(word);
+                    selectedCells.forEach(cell => cell.classList.add('found'));
+                    updateStats();
+                    renderWordsList();
+                }
+            });
+        }
+
+        function updateStats() {
+            document.getElementById('found-count').textContent = foundWords.size;
+            document.getElementById('found-count-2').textContent = foundWords.size;
+            if (foundWords.size === words.length) {
+                setTimeout(() => alert('🎉 ¡Felicitaciones! Has encontrado todas las palabras'), 100);
+            }
+        }
+
+        function resetGame() {
+            foundWords.clear();
+            createGrid();
+            renderGrid();
+            renderWordsList();
+            updateStats();
+        }
+
+        document.addEventListener('mouseup', () => isSelecting = false);
+        
+        createGrid();
+        renderGrid();
+        renderWordsList();
+        updateStats();
+    </script>
+</body>
+</html>
